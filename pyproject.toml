@@ -1,0 +1,15 @@
+[project]
+name = "weather-image-classification-dl"
+version = "0.1.0"
+description = "Default template for PDM package"
+authors = [
+    {name = "2023-Nizar-186", email = "ahmadnizarrsd@gmail.com"},
+]
+dependencies = ["streamlit>=1.65.0", "pandas>=2.3.3", "scikit-learn>=1.7.2", "scipy>=1.16.1", "joblib>=1.6.0"]
+requires-python = ">=3.12"
+readme = "README.md"
+license = "MIT"
+
+
+[tool.pdm]
+distribution = false
