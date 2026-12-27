@@ -159,6 +159,11 @@
       <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg>
       <span class="dock-label">Beranda</span>
     </a>
+    <a class="dock-btn{% if active_page == 'preprocessing' %} active{% endif %}" href="{{ url_for('preprocessing_page') }}"
+       title="Preprocessing" aria-label="Preprocessing"{% if active_page == 'preprocessing' %} aria-current="page"{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>
+      <span class="dock-label">Preprocessing</span>
+    </a>
     <a class="dock-btn{% if active_page == 'predict' %} active{% endif %}" href="{{ url_for('predict_page') }}"
        title="Uji Model" aria-label="Uji Model"{% if active_page == 'predict' %} aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-scan"></use></svg>

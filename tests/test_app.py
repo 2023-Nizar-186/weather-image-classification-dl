@@ -557,3 +557,19 @@ def test_static_js_preserves_globals_and_storage_keys():
     assert "resnet50_with_aug" in js
     assert "resnet50_no_aug" in js
     assert "initAnalyticsTabs" in js
+
+
+def test_preprocessing_page_renders_steps_specs_and_figures(client):
+    response = client.get("/preprocessing")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'class="page-preprocessing"' in html
+    assert "Pipeline Preprocessing" in html
+    assert html.find('aria-label="Beranda"') < html.find('aria-label="Preprocessing"') < html.find('aria-label="Uji Model"')
+    assert 'href="/preprocessing"' in html
+    assert "Validasi &amp; Deduplikasi Data" in html
+    assert "Training 2-Tahap &amp; Evaluasi" in html
+    for arch in ("Custom CNN", "ResNet50", "VGG16", "InceptionV3", "MobileNetV2"):
+        assert arch in html
+    for fig in ("sample_images_grid.png", "augmentation_preview.png", "class_distribution.png"):
+        assert fig in html

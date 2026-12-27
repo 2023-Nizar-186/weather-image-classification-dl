@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Pipeline Preprocessing | WeatherVision{% endblock %}
+{% block description %}Alur preprocessing data citra 11 kelas cuaca dari validasi MD5 hingga training 2-tahap.{% endblock %}
+
+{% block content %}
+<section class="view prep-view">
+  <div class="section-heading">
+    <h1>Pipeline Preprocessing</h1>
+    {% if dataset_summary.get('total_valid') %}
+    <span class="chip chip-mono">{{ dataset_summary.get('total_valid') }} gambar · {{ dataset_summary.get('num_classes', 11) }} kelas</span>
+    {% endif %}
+  </div>
+
+  <section class="prep-steps-grid" aria-label="Alur 6 langkah preprocessing">
+    {% for item in steps %}
+    <article class="card prep-step-card">
+      <div class="prep-step-head">
+        <span class="prep-step-num">{{ "%02d"|format(item.step) }}</span>
+        <h2>{{ item.title }}</h2>
+      </div>
+      <p class="prep-step-summary">{{ item.detail }}</p>
+      <p class="prep-step-detail">{{ item.stats }}</p>
+    </article>
+    {% endfor %}
+  </section>
+
+  <section class="card table-card" aria-labelledby="prep-arch-title">
+    <div class="card-head compact">
+      <h2 id="prep-arch-title">Spesifikasi Preprocessing 5 Arsitektur</h2>
+    </div>
+    <div class="table-scroll">
+      <table class="experiments-table prep-table">
+        <thead>
+          <tr>
+            <th class="text-left">Arsitektur</th>
+            <th>Input</th>
+            <th class="text-left">Normalisasi / Preprocessing</th>
+            <th>Fine-Tuning</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for spec in arch_specs %}
+          <tr>
+            <td class="text-left"><strong>{{ spec.name }}</strong></td>
+            <td><code>{{ spec.input_size }}×{{ spec.input_size }}</code></td>
+            <td class="text-left">{{ spec.preprocessing }}</td>
+            <td>{{ 'Ya' if spec.fine_tuning else 'Tidak' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card gallery-card" aria-labelledby="prep-gallery-title">
+    <div class="card-head compact">
+      <h2 id="prep-gallery-title">Visualisasi Preprocessing</h2>
+    </div>
+    <div class="figure-grid prep-gallery">
+      {% for fig in figures %}
+      {% if fig.available %}
+      <button class="figure-card" type="button"
+              data-lightbox-src="{{ fig.url }}"
+              data-lightbox-caption="{{ fig.title }} · {{ fig.caption }}">
+        <span class="figure-thumb">
+          <img src="{{ fig.url }}" alt="{{ fig.title }}" loading="lazy">
+        </span>
+        <span class="figure-caption">
+          <strong>{{ fig.title }}</strong>
+          <small>{{ fig.caption }}</small>
+        </span>
+      </button>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+</section>
+{% endblock %}

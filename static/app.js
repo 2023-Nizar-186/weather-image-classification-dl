@@ -493,6 +493,12 @@
     }
     document.addEventListener('click', (event) => {
       const target = event.target;
+      const customBtn = target && typeof target.closest === 'function' ? target.closest('[data-lightbox-src]') : null;
+      if (customBtn) {
+        event.preventDefault();
+        openLightbox(customBtn.dataset.lightboxSrc, customBtn.dataset.lightboxCaption || '');
+        return;
+      }
       const button = target && typeof target.closest === 'function' ? target.closest('.cam-button') : null;
       if (!button) return;
       const key = button.dataset.cam;

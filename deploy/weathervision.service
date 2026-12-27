@@ -1,0 +1,23 @@
+[Unit]
+Description=WeatherVision Flask AI (Gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=weather
+Group=weather
+WorkingDirectory=/home/weather/weather-image-classification-dl
+Environment=MODEL_CACHE_LIMIT=1
+Environment=PRELOAD_MODEL=0
+Environment=TF_ENABLE_ONEDNN_OPTS=0
+Environment=TF_CPP_MIN_LOG_LEVEL=2
+Environment=OMP_NUM_THREADS=2
+Environment=TF_NUM_INTRAOP_THREADS=2
+Environment=TF_NUM_INTEROP_THREADS=1
+ExecStart=/home/weather/weather-image-classification-dl/.venv/bin/gunicorn --config gunicorn.conf.py src.app:app
+Restart=always
+RestartSec=5
+MemoryMax=3000M
+
+[Install]
+WantedBy=multi-user.target

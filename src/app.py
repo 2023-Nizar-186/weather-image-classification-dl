@@ -42,8 +42,9 @@ if str(ROOT_DIR) not in sys.path:
 # PENTING: impor modul Grad-CAM lebih dulu. Modul tersebut mengatur
 # TF_ENABLE_ONEDNN_OPTS / TF_CPP_MIN_LOG_LEVEL sebelum TensorFlow dimuat.
 from src.gradcam import GradCAMExplainer  # noqa: E402
+from src.preprocessing_pipeline import ARCH_SPECS, get_pipeline_steps  # noqa: E402
 
-from flask import Flask, jsonify, render_template, request, send_from_directory  # noqa: E402
+from flask import Flask, jsonify, render_template, request, send_from_directory, url_for  # noqa: E402
 from PIL import Image, ImageOps, UnidentifiedImageError  # noqa: E402
 from werkzeug.exceptions import HTTPException  # noqa: E402
 
@@ -338,7 +339,7 @@ ARCHITECTURE_ALIASES = {
 
 TRUE_VALUES = {"1", "true", "yes", "y", "on", "with_aug", "aug", "augmented"}
 FALSE_VALUES = {"0", "false", "no", "n", "off", "no_aug", "none", "tanpa_aug"}
-DEFAULT_MODEL_CACHE_LIMIT = 2
+DEFAULT_MODEL_CACHE_LIMIT = 1
 MAX_COMPARE_MODELS = 10
 
 
@@ -708,11 +709,30 @@ def get_predictor(
                 _predictor = cached
             return cached
 
+        from tensorflow import keras
+
+        limit = _cache_limit()
+        evicted_any = False
+        while len(_model_cache) >= limit:
+            evicted_key, evicted = _model_cache.popitem(last=False)
+            if evicted is _predictor:
+                _predictor = None
+            logger.info(
+                "Cache model penuh (limit=%s); model %s dikeluarkan dari memori.",
+                limit,
+                evicted_key,
+            )
+            evicted_any = True
+        if evicted_any:
+            try:
+                keras.backend.clear_session()
+            except Exception:
+                pass
+            gc.collect()
+
         model_path = _ensure_model_for(arch, aug)
         logger.info("Memuat model %s dari %s ...", key, model_path.name)
         started = time.time()
-
-        from tensorflow import keras
 
         model = keras.models.load_model(str(model_path), compile=False)
         info = {
@@ -729,18 +749,6 @@ def get_predictor(
         _model_cache[key] = loaded
         _model_cache.move_to_end(key)
 
-        limit = _cache_limit()
-        while len(_model_cache) > limit:
-            evicted_key, evicted = _model_cache.popitem(last=False)
-            if evicted is _predictor:
-                _predictor = None
-            logger.info(
-                "Cache model penuh (limit=%s); model %s dikeluarkan dari memori.",
-                limit,
-                evicted_key,
-            )
-            should_gc = True
-
         default_key = _experiment_key(default_arch, default_aug)
         _predictor = _model_cache.get(default_key)
         predictor = loaded
@@ -754,8 +762,6 @@ def get_predictor(
             limit,
         )
 
-    if should_gc:
-        gc.collect()
     return predictor
 
 
@@ -1685,6 +1691,14 @@ app = Flask(
     static_folder=str(STATIC_DIR),
     static_url_path="/static",
 )
+
+
+@app.after_request
+def _set_security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
 app.config["JSON_SORT_KEYS"] = False
 try:  # Flask >= 2.2
@@ -1715,6 +1729,63 @@ def predict_page():
         active_page="predict",
         architectures=payload["architectures"],
         best_model=payload["best_model"],
+    )
+
+
+@app.get("/preprocessing")
+def preprocessing_page():
+    dataset_summary = _load_json(METRICS_DIR / "dataset_summary.json", {})
+    if not isinstance(dataset_summary, dict):
+        dataset_summary = {}
+    gallery = [
+        {
+            "filename": "sample_images_grid.png",
+            "title": "Contoh Gambar per Kelas",
+            "caption": "Lima sampel dari setiap kelas cuaca (11 kelas).",
+        },
+        {
+            "filename": "augmentation_preview.png",
+            "title": "Pratinjau Augmentasi",
+            "caption": "Flip, rotasi, zoom, kontras, dan brightness khusus data train.",
+        },
+        {
+            "filename": "class_distribution.png",
+            "title": "Distribusi 11 Kelas",
+            "caption": "Jumlah gambar valid setelah deduplikasi MD5.",
+        },
+    ]
+    figures = [
+        {
+            **item,
+            "url": url_for("figure_file", filename=item["filename"]),
+            "available": (FIGURES_DIR / item["filename"]).is_file(),
+        }
+        for item in gallery
+    ]
+    arch_display = {
+        "custom_cnn": "Custom CNN",
+        "resnet50": "ResNet50",
+        "vgg16": "VGG16",
+        "inceptionv3": "InceptionV3",
+        "mobilenetv2": "MobileNetV2",
+    }
+    arch_specs = [
+        {
+            "id": arch_id,
+            "name": arch_display.get(arch_id, arch_id),
+            "input_size": int(spec["size"]),
+            "preprocessing": spec["preprocessing"],
+            "fine_tuning": spec.get("base") is not None,
+        }
+        for arch_id, spec in ARCH_SPECS.items()
+    ]
+    return render_template(
+        "preprocessing.html",
+        active_page="preprocessing",
+        steps=get_pipeline_steps(),
+        arch_specs=arch_specs,
+        dataset_summary=dataset_summary,
+        figures=figures,
     )
 
 
