@@ -1,0 +1,22 @@
+{
+  "experiment": "resnet50_with_aug",
+  "architecture": "resnet50",
+  "input_size": 224,
+  "model_file": "best_model.keras",
+  "selected_on": "val_f1_macro",
+  "test_accuracy": 0.8971028971028971,
+  "test_f1_macro": 0.9017335014341247,
+  "class_names": [
+    "dew",
+    "fogsmog",
+    "frost",
+    "glaze",
+    "hail",
+    "lightning",
+    "rain",
+    "rainbow",
+    "rime",
+    "sandstorm",
+    "snow"
+  ]
+}

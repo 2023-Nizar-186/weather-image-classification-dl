@@ -4,4 +4,23 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .pdm-python
+.pdm-build/
 .venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Dataset dan model berukuran besar tidak ikut di-commit.
+data/
+dataset/
+*.keras
+*.h5
+*.part
+*.log
+
+# Berkas sistem dan editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

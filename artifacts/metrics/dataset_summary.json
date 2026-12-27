@@ -1,0 +1,97 @@
+{
+  "num_classes": 11,
+  "total_valid": 6673,
+  "total_corrupt": 0,
+  "total_duplicates_removed": 189,
+  "avg_width": 520.3151506069235,
+  "avg_height": 374.18312603027124,
+  "class_counts": {
+    "dew": 677,
+    "fogsmog": 820,
+    "frost": 468,
+    "glaze": 591,
+    "hail": 566,
+    "lightning": 370,
+    "rain": 522,
+    "rainbow": 227,
+    "rime": 1139,
+    "sandstorm": 685,
+    "snow": 608
+  },
+  "split_counts": {
+    "train": 4671,
+    "val": 1001,
+    "test": 1001
+  },
+  "split_per_class": {
+    "dew": {
+      "train": 474,
+      "val": 101,
+      "test": 102
+    },
+    "fogsmog": {
+      "train": 574,
+      "val": 123,
+      "test": 123
+    },
+    "frost": {
+      "train": 328,
+      "val": 70,
+      "test": 70
+    },
+    "glaze": {
+      "train": 414,
+      "val": 89,
+      "test": 88
+    },
+    "hail": {
+      "train": 396,
+      "val": 85,
+      "test": 85
+    },
+    "lightning": {
+      "train": 259,
+      "val": 55,
+      "test": 56
+    },
+    "rain": {
+      "train": 365,
+      "val": 79,
+      "test": 78
+    },
+    "rainbow": {
+      "train": 159,
+      "val": 34,
+      "test": 34
+    },
+    "rime": {
+      "train": 797,
+      "val": 171,
+      "test": 171
+    },
+    "sandstorm": {
+      "train": 479,
+      "val": 103,
+      "test": 103
+    },
+    "snow": {
+      "train": 426,
+      "val": 91,
+      "test": 91
+    }
+  },
+  "class_weight": {
+    "dew": 0.8958573072497124,
+    "fogsmog": 0.7397846056382642,
+    "frost": 1.2946230598669624,
+    "glaze": 1.0256916996047432,
+    "hail": 1.072314049586777,
+    "lightning": 1.6395226395226394,
+    "rain": 1.163387297633873,
+    "rainbow": 2.6706689536878216,
+    "rime": 0.532793429907608,
+    "sandstorm": 0.8865059783640159,
+    "snow": 0.9967989756722151
+  },
+  "seed": 42
+}
