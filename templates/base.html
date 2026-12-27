@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{% block description %}WeatherVision — Weather Image Recognition AI dengan 11 kelas cuaca, 5 arsitektur, 10 eksperimen, dan penjelasan Grad-CAM.{% endblock %}">
+  <meta name="theme-color" content="#5b8ff9">
+  <title>{% block title %}WeatherVision — Weather Image Recognition AI{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235b8ff9'/%3E%3Cpath d='M9 20a5 5 0 0 1 1-9.9A6 6 0 0 1 21.5 12 4 4 0 0 1 22 20Z' fill='white'/%3E%3Cpath d='M12 24l-1.5 3M17 24l-1.5 3M22 24l-1.5 3' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var saved = localStorage.getItem('weatherTheme') || localStorage.getItem('weather-theme');
+        if (saved === 'dark' || saved === 'light') {
+          theme = saved;
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          theme = 'dark';
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="page-{{ active_page|default('landing') }}" data-theme="light" data-weather="rainbow">
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-storm" viewBox="0 0 24 24">
+      <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+      <path d="m13 12-3 5h4l-3 5"/>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 13v8"/>
+      <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+      <path d="m8 17 4-4 4 4"/>
+    </symbol>
+    <symbol id="i-image" viewBox="0 0 24 24">
+      <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+      <circle cx="9" cy="9" r="2"/>
+      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/>
+      <path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/>
+      <path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+    </symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24">
+      <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/>
+    </symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24">
+      <path d="M3 3v16a2 2 0 0 0 2 2h16"/>
+      <path d="M7 16v-3"/><path d="M12 16V9"/><path d="M17 16V5"/>
+    </symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24">
+      <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+      <path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+      <circle cx="12" cy="12" r="3"/><path d="m15.5 15.5 2 2"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24">
+      <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+      <path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+      <path d="M8 16H3v5"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+    </symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      <path d="M11 8v6"/><path d="M8 11h6"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+      <path d="m9 11 3 3L22 4"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+      <path d="M12 9v4"/><path d="M12 17h.01"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+    </symbol>
+    <symbol id="i-external" viewBox="0 0 24 24">
+      <path d="M15 3h6v6"/><path d="M10 14 21 3"/>
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+    </symbol>
+    <symbol id="i-target" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+    </symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24">
+      <rect width="16" height="16" x="4" y="4" rx="2"/>
+      <rect width="6" height="6" x="9" y="9" rx="1"/>
+      <path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/>
+      <path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+    </symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24">
+      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/>
+      <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/>
+      <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24">
+      <path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+      <path d="M9 22V12h6v10"/>
+    </symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="7" height="16" rx="1.5"/>
+      <rect x="14" y="4" width="7" height="16" rx="1.5"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+    </symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24">
+      <path d="M8 21h8"/><path d="M12 17v4"/>
+      <path d="M7 4h10v5a5 5 0 0 1-10 0Z"/>
+      <path d="M7 6H4v2a3 3 0 0 0 3 3"/><path d="M17 6h3v2a3 3 0 0 1-3 3"/>
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+      <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+      <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+      <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/>
+    </symbol>
+  </svg>
+
+  <div class="sky-layer" aria-hidden="true">
+    <div class="stars-layer" id="starsLayer"></div>
+    <div class="night-moon"></div>
+    <div class="shooting-star"></div>
+    <div class="rainbow-arc"></div>
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="cloud c3"></div>
+    <div class="flash-overlay"></div>
+    <canvas id="fxCanvas"></canvas>
+  </div>
+
+  <nav class="side-dock" aria-label="Navigasi utama">
+    <a class="dock-btn{% if active_page == 'landing' %} active{% endif %}" href="{{ url_for('landing') }}"
+       title="Beranda" aria-label="Beranda"{% if active_page == 'landing' %} aria-current="page"{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg>
+      <span class="dock-label">Beranda</span>
+    </a>
+    <a class="dock-btn{% if active_page == 'predict' %} active{% endif %}" href="{{ url_for('predict_page') }}"
+       title="Uji Model" aria-label="Uji Model"{% if active_page == 'predict' %} aria-current="page"{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-scan"></use></svg>
+      <span class="dock-label">Uji Model</span>
+    </a>
+    <a class="dock-btn{% if active_page == 'analytics' %} active{% endif %}" href="{{ url_for('analytics_page') }}"
+       title="Analitik" aria-label="Analitik"{% if active_page == 'analytics' %} aria-current="page"{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
+      <span class="dock-label">Analitik</span>
+    </a>
+    <a class="dock-btn" id="dock-models-btn" href="{{ url_for('analytics_page') }}#tab-table"
+       title="Arsitektur &amp; Model" aria-label="Arsitektur &amp; Model">
+      <svg class="icon" aria-hidden="true"><use href="#i-cpu"></use></svg>
+      <span class="dock-label">Model</span>
+    </a>
+    <button class="dock-btn" id="open-settings-btn" type="button"
+            title="Pengaturan" aria-label="Pengaturan" aria-haspopup="dialog" aria-controls="settings-modal">
+      <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+      <span class="dock-label">Pengaturan</span>
+    </button>
+  </nav>
+
+  <div class="dashboard-shell">
+
+    <main class="main-area">
+      <header class="top-header">
+        <div class="header-copy">
+          <div class="clock" id="clockDisplay">--:--</div>
+          <div class="date-sub" id="dateDisplay">Memuat tanggal...</div>
+          <div class="greeting" id="greetingDisplay">☀️ Selamat datang!</div>
+        </div>
+        <div class="theme-pill" id="theme-toggle" role="group" aria-label="Pilih mode siang atau malam">
+          <button class="theme-btn" id="btnLight" type="button" data-theme-value="light"
+                  title="Mode Siang (Light)" aria-label="Mode Siang" aria-pressed="true">☀️</button>
+          <button class="theme-btn" id="btnDark" type="button" data-theme-value="dark"
+                  title="Mode Malam (Dark)" aria-label="Mode Malam" aria-pressed="false">🌙</button>
+        </div>
+      </header>
+
+      {% block content %}{% endblock %}
+
+      <footer class="site-footer">
+        <span>WeatherVision · UAP Machine Learning — Universitas Muhammadiyah Malang</span>
+        <a href="https://www.kaggle.com/datasets/jehanbhathena/weather-dataset" target="_blank" rel="noopener noreferrer">
+          Dataset Kaggle <svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg>
+        </a>
+      </footer>
+    </main>
+
+    <aside class="right-panel" aria-label="Ringkasan cuaca dan model">
+      <div class="right-panel-inner">
+        <div class="brand-row">
+          <a class="brand" href="{{ url_for('landing') }}" aria-label="WeatherVision — beranda">
+            <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-storm"></use></svg></span>
+            <span class="brand-text">
+              <strong>WeatherVision</strong>
+            </span>
+          </a>
+          <span class="avatar" title="WeatherVision" aria-hidden="true">AN</span>
+        </div>
+
+        <section class="hero-weather" aria-label="Cuaca latar aktif">
+          <div class="hero-sun-blob"></div>
+          <div class="hero-loc"><span class="hero-loc-dot"></span>Cuaca Latar</div>
+          <div class="hero-icon" id="heroIcon" aria-hidden="true">🌈</div>
+          <div class="hero-temp" id="heroTemp">26°</div>
+          <div class="hero-condition" id="heroCond">Rainbow</div>
+          <div class="hero-metrics">
+            <span id="heroWind">Wind | 12 km/h</span>
+            <span id="heroHum">Hum | 68 %</span>
+          </div>
+        </section>
+
+        <section class="mini-city pink reference-card" aria-label="Model referensi latar">
+          <span class="mini-icon" aria-hidden="true"><svg class="icon"><use href="#i-target"></use></svg></span>
+          <div class="mini-left">
+            <span class="mini-loc">Model Referensi</span>
+            <strong class="mini-value" id="reference-model-name">ResNet50 + Aug</strong>
+          </div>
+        </section>
+
+        <section class="mini-city orange" aria-label="Ringkasan eksperimen">
+          <span class="mini-icon" aria-hidden="true"><svg class="icon"><use href="#i-layers"></use></svg></span>
+          <div class="mini-left">
+            <span class="mini-loc">Eksperimen</span>
+            <strong class="mini-value">10 Model</strong>
+          </div>
+        </section>
+
+        <section class="right-mini-card" aria-label="Top-3 performa model">
+          <div class="right-mini-head">
+            <strong>Top-3 Model</strong>
+            <span>Macro F1</span>
+          </div>
+          <div class="top3-mini-list" id="right-top3-list">
+            <div class="top3-mini-row">
+              <div class="top3-mini-meta"><span>1. ResNet50 + Aug</span><strong>90,17%</strong></div>
+              <div class="top3-mini-track"><i style="width: 90.17%;"></i></div>
+            </div>
+            <div class="top3-mini-row">
+              <div class="top3-mini-meta"><span>2. ResNet50 (No-Aug)</span><strong>89,35%</strong></div>
+              <div class="top3-mini-track"><i class="is-mid" style="width: 89.35%;"></i></div>
+            </div>
+            <div class="top3-mini-row">
+              <div class="top3-mini-meta"><span>3. VGG16 + Aug</span><strong>88,79%</strong></div>
+              <div class="top3-mini-track"><i class="is-pink" style="width: 88.79%;"></i></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="right-mini-card" aria-label="Sorotan EDA kelas cuaca">
+          <div class="right-mini-head">
+            <strong>Kelas Cuaca</strong>
+            <span>EDA</span>
+          </div>
+          <ul class="eda-mini-list" id="right-eda-highlights">
+            <li><span>Terbanyak</span><strong>Rime · 1.139</strong></li>
+            <li><span>Tersedikit</span><strong>Rainbow · 227</strong></li>
+            <li><span>F1 Tinggi / Rendah</span><strong>Lightning 0,991 · Glaze 0,732</strong></li>
+          </ul>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <div class="settings-modal hidden" id="settings-modal" role="dialog" aria-modal="true"
+       aria-labelledby="settings-title" hidden>
+    <div class="settings-backdrop" data-close-settings></div>
+    <div class="settings-dialog card">
+      <div class="settings-head">
+        <h2 id="settings-title">Pengaturan</h2>
+        <button class="settings-close" id="close-settings-btn" type="button" aria-label="Tutup pengaturan" data-close-settings>
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      <div class="settings-body">
+        <div class="settings-row">
+          <div>
+            <strong>Tema Tampilan</strong>
+            <p class="settings-desc">Mode siang atau malam tersimpan otomatis.</p>
+          </div>
+          <div class="segmented" role="group" aria-label="Pilih tema di pengaturan">
+            <button class="seg-btn settings-theme-btn" type="button" data-settings-theme="light">Siang</button>
+            <button class="seg-btn settings-theme-btn" type="button" data-settings-theme="dark">Malam</button>
+          </div>
+        </div>
+
+        <div class="settings-row settings-row-col">
+          <label for="settings-ref-model"><strong>Model Patokan Background</strong></label>
+          <select class="settings-select" id="settings-ref-model">
+            <option value="auto">Otomatis (ResNet50 + Aug → ResNet50 No-Aug → Skor Tertinggi)</option>
+          </select>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <strong>Background Cuaca</strong>
+            <p class="settings-desc">Acak ulang latar cuaca tersimpan dan kembalikan patokan default.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm weather-reset" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+            Reset Cuaca
+          </button>
+        </div>
+
+        <div class="settings-health" id="settings-health-box">
+          <strong>Status Server</strong>
+          <p id="settings-health-status">Memuat status...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Pratinjau gambar" hidden>
+    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Tutup pratinjau">
+      <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+    </button>
+    <figure class="lightbox-content">
+      <img id="lightbox-image" alt="">
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+  </div>
+</body>
+</html>

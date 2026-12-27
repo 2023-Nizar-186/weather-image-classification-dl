@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Analisis Model — WeatherVision{% endblock %}
+{% block description %}Dashboard analisis 10 eksperimen WeatherVision: metrik, perbandingan arsitektur, confusion matrix, dan galeri grafik.{% endblock %}
+
+{% block content %}
+<section class="view analytics-view">
+  <div class="section-heading">
+    <h1>Analisis Model</h1>
+    <button class="btn btn-secondary btn-sm" id="metrics-refresh" type="button">
+      <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Muat ulang
+    </button>
+  </div>
+
+  <div id="analysis-loading" class="card analysis-state">
+    <div class="analysis-spinner" aria-hidden="true"></div>
+    <h2>Memuat data analisis...</h2>
+  </div>
+
+  <div id="analysis-error" class="card analysis-state error-state hidden" role="alert">
+    <span class="state-icon state-icon-danger" aria-hidden="true">
+      <svg class="icon"><use href="#i-alert"></use></svg>
+    </span>
+    <h2>Data analisis gagal dimuat</h2>
+    <p id="analysis-error-text">Periksa apakah folder artifacts/metrics tersedia di server.</p>
+    <button class="btn btn-secondary" id="analysis-retry-btn" type="button">
+      <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Coba lagi
+    </button>
+  </div>
+
+  <div id="analysis-content" class="hidden">
+    <div class="analytics-tabs" id="analytics-tabs" role="tablist" aria-label="Bagian analisis">
+      <button class="analytics-tab is-active" id="tab-overview" type="button" role="tab"
+              aria-selected="true" aria-controls="panel-overview" data-tab="overview">
+        Ringkasan
+      </button>
+      <button class="analytics-tab" id="tab-experiments" type="button" role="tab"
+              aria-selected="false" aria-controls="panel-experiments" data-tab="experiments" tabindex="-1">
+        Tabel 10 Eksperimen
+      </button>
+      <button class="analytics-tab" id="tab-visuals" type="button" role="tab"
+              aria-selected="false" aria-controls="panel-visuals" data-tab="visuals" tabindex="-1">
+        Grafik &amp; Confusion Matrix
+      </button>
+    </div>
+
+    <div class="analytics-tab-panel is-active" id="panel-overview" role="tabpanel"
+         aria-labelledby="tab-overview" data-tab-panel="overview">
+      <div class="kpi-grid">
+        <div class="card kpi-card kpi-wide">
+          <span class="kpi-label">Model Terbaik</span>
+          <span class="kpi-value" id="kpi-best">—</span>
+          <span class="kpi-sub" id="kpi-best-sub">—</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Akurasi Test</span>
+          <span class="kpi-value" id="kpi-accuracy">—</span>
+          <span class="kpi-sub" id="kpi-accuracy-sub">—</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Macro F1</span>
+          <span class="kpi-value" id="kpi-macro-f1">—</span>
+          <span class="kpi-sub">rata-rata 11 kelas</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Weighted F1</span>
+          <span class="kpi-value" id="kpi-weighted-f1">—</span>
+          <span class="kpi-sub">berbobot sampel</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Test Loss</span>
+          <span class="kpi-value" id="kpi-loss">—</span>
+          <span class="kpi-sub">crossentropy</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Dataset</span>
+          <span class="kpi-value" id="kpi-dataset">—</span>
+          <span class="kpi-sub" id="kpi-dataset-sub">—</span>
+        </div>
+      </div>
+
+      <div class="card best-strip">
+        <span class="best-strip-icon" aria-hidden="true"><svg class="icon"><use href="#i-target"></use></svg></span>
+        <div class="best-strip-body">
+          <p id="best-strip-text">—</p>
+          <div class="best-strip-meta" id="best-strip-meta"></div>
+        </div>
+      </div>
+
+      <section class="card markdown-card" aria-labelledby="summary-title">
+        <div class="card-head compact">
+          <h2 id="summary-title">Ringkasan Analisis</h2>
+        </div>
+        <div class="markdown-body" id="analysis-markdown"></div>
+      </section>
+    </div>
+
+    <div class="analytics-tab-panel" id="panel-experiments" role="tabpanel"
+         aria-labelledby="tab-experiments" data-tab-panel="experiments" hidden>
+      <section class="card table-card" aria-labelledby="experiments-title">
+        <div class="card-head">
+          <h2 id="experiments-title">Perbandingan Model</h2>
+          <div class="segmented" id="experiment-filter" role="group" aria-label="Filter skenario augmentasi">
+            <button class="seg-btn is-active" data-filter="all" type="button">Semua</button>
+            <button class="seg-btn" data-filter="no_aug" type="button">No-Aug</button>
+            <button class="seg-btn" data-filter="with_aug" type="button">With-Aug</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="experiments-table" id="experiments-table">
+            <thead id="experiments-thead"></thead>
+            <tbody id="experiments-tbody"></tbody>
+          </table>
+        </div>
+        <p class="table-hint muted small" id="experiments-count"></p>
+      </section>
+    </div>
+
+    <div class="analytics-tab-panel" id="panel-visuals" role="tabpanel"
+         aria-labelledby="tab-visuals" data-tab-panel="visuals" hidden>
+      <div class="charts-grid">
+        <section class="card chart-card" aria-labelledby="comparison-title">
+          <div class="card-head compact">
+            <h2 id="comparison-title">No-Aug vs With-Aug</h2>
+            <div class="segmented segmented-sm" id="metric-switch" role="group" aria-label="Pilih metrik perbandingan">
+              <button class="seg-btn is-active" data-metric="test_f1_macro" type="button">Macro F1</button>
+              <button class="seg-btn" data-metric="test_accuracy" type="button">Accuracy</button>
+            </div>
+          </div>
+          <div class="chart-legend">
+            <span><i class="legend-dot noaug"></i>no_aug</span>
+            <span><i class="legend-dot withaug"></i>with_aug</span>
+          </div>
+          <div class="chart-scroll" id="aug-comparison-chart"></div>
+          <p class="chart-insight" id="aug-insight"></p>
+        </section>
+
+        <section class="card chart-card" aria-labelledby="f1-title">
+          <div class="card-head compact">
+            <h2 id="f1-title">F1-Score per Kelas</h2>
+          </div>
+          <div class="f1-legend">
+            <span><i class="legend-dot good"></i>≥ 0,90</span>
+            <span><i class="legend-dot mid"></i>0,80–0,89</span>
+            <span><i class="legend-dot low"></i>&lt; 0,80</span>
+          </div>
+          <div class="f1-list" id="per-class-f1"></div>
+          <p class="chart-insight" id="f1-insight"></p>
+        </section>
+      </div>
+
+      <section class="card cm-card" aria-labelledby="cm-title">
+        <div class="card-head compact">
+          <h2 id="cm-title">Confusion Matrix</h2>
+          <div class="cm-legend">
+            <span><i class="legend-dot cm-correct"></i>Benar</span>
+            <span><i class="legend-dot cm-wrong"></i>Salah</span>
+          </div>
+        </div>
+        <div class="table-scroll cm-scroll" id="confusion-matrix-wrap"></div>
+        <div class="cm-errors">
+          <h3>Kesalahan prediksi tersering</h3>
+          <div class="error-chips" id="top-errors"></div>
+        </div>
+      </section>
+
+      <section class="card gallery-card" aria-labelledby="gallery-title">
+        <div class="card-head compact">
+          <h2 id="gallery-title">Galeri Grafik</h2>
+        </div>
+        <div class="figure-grid" id="figures-gallery"></div>
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}

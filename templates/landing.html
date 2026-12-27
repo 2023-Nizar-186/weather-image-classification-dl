@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}WeatherVision — Weather Image Recognition AI{% endblock %}
+{% block description %}WeatherVision: Klasifikasi 11 kelas cuaca dengan 5 arsitektur, 10 eksperimen, dan Grad-CAM.{% endblock %}
+
+{% block content %}
+<section class="view landing-view">
+  <div class="landing-top">
+    <h1>WeatherVision <span class="gradient-text">AI</span></h1>
+    <div class="hero-actions">
+      <a class="btn btn-primary" id="cta-start" href="{{ url_for('predict_page') }}">
+        <svg class="icon" aria-hidden="true"><use href="#i-scan"></use></svg>
+        Uji Model
+      </a>
+      <a class="btn btn-secondary" id="cta-analytics" href="{{ url_for('analytics_page') }}">
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
+        Lihat Analitik
+      </a>
+    </div>
+  </div>
+
+  <section class="landing-metrics" aria-label="Ringkasan eksperimen">
+    <article class="card landing-stat-card">
+      <span class="landing-stat-label">Gambar Valid</span>
+      <strong class="landing-stat-value">{{ stats.total_valid_label }}</strong>
+    </article>
+    <article class="card landing-stat-card">
+      <span class="landing-stat-label">Kelas Cuaca</span>
+      <strong class="landing-stat-value">{{ stats.num_classes }}</strong>
+    </article>
+    <article class="card landing-stat-card">
+      <span class="landing-stat-label">Eksperimen</span>
+      <strong class="landing-stat-value">{{ stats.total_experiments }}</strong>
+    </article>
+    <article class="card landing-stat-card">
+      <span class="landing-stat-label">Akurasi Terbaik</span>
+      <strong class="landing-stat-value">{{ stats.accuracy_label }}</strong>
+      <span class="landing-stat-sub">{{ stats.best_model_label }}</span>
+    </article>
+  </section>
+
+  <section class="landing-bento" aria-label="Visualisasi perbandingan model dan EDA dataset">
+    <article class="card landing-chart-card">
+      <div class="card-head compact">
+        <div>
+          <h2>No-Aug vs With-Aug</h2>
+        </div>
+        <div class="segmented segmented-sm" id="landing-metric-switch" role="group" aria-label="Pilih metrik perbandingan">
+          <button class="seg-btn is-active" data-metric="test_f1_macro" type="button">Macro F1</button>
+          <button class="seg-btn" data-metric="test_accuracy" type="button">Accuracy</button>
+        </div>
+      </div>
+      <div class="chart-legend">
+        <span><i class="legend-dot noaug"></i>no_aug</span>
+        <span><i class="legend-dot withaug"></i>with_aug</span>
+      </div>
+      <div class="landing-svg-wrap" id="landing-aug-chart"></div>
+    </article>
+
+    <article class="card landing-chart-card">
+      <div class="card-head compact">
+        <div>
+          <h2>Distribusi 11 Kelas</h2>
+        </div>
+        <span class="chip chip-soft">EDA</span>
+      </div>
+      <div class="eda-bar-list" id="landing-eda-chart"></div>
+    </article>
+  </section>
+
+  <section class="arch-strip-5" aria-label="Ringkasan 5 arsitektur">
+    {% for arch in architectures %}
+    {% set is_best_arch = arch['options'] | selectattr('is_best') | list | length > 0 %}
+    {% set best_opt = (arch['options'] | selectattr('val_f1_macro', 'ne', none) | sort(attribute='val_f1_macro', reverse=true) | first) %}
+    <a class="card arch-day-card{% if is_best_arch %} is-active{% endif %}"
+       data-arch-card="{{ arch['id'] }}" href="{{ url_for('predict_page') }}?arch={{ arch['id'] }}">
+      <strong class="arch-day-name">{{ arch['name'] }}</strong>
+      <span class="arch-day-size">{{ arch['input_size'] }}px</span>
+      <span class="arch-day-score">
+        {% if best_opt %}
+          F1 {{ "%.3f"|format(best_opt['val_f1_macro']) }}
+        {% else %}
+          —
+        {% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </section>
+</section>
+{% endblock %}

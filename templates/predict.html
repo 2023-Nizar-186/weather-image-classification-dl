@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% block title %}Uji Model — WeatherVision{% endblock %}
+{% block description %}Uji satu model, bandingkan dua konfigurasi, atau jalankan seluruh 10 model WeatherVision dengan Grad-CAM.{% endblock %}
+
+{% block content %}
+<section class="view predict-view">
+  <div class="section-heading predict-heading">
+    <div>
+      <p class="eyebrow"><span class="pulse-dot"></span> Lab Prediksi · {{ architectures|length }} Arsitektur · 10 Model</p>
+      <h1>Uji Model &amp; Bandingkan Prediksi</h1>
+      <p class="section-lead">
+        Unggah gambar langit, jalan, atau pemandangan di sekitarmu. Pilih <strong>Single Model</strong>
+        untuk prediksi + Grad-CAM, <strong>Side-by-Side Comparison</strong> untuk membandingkan dua
+        konfigurasi, atau <strong>Compare All</strong> untuk menjalankan seluruh model.
+      </p>
+    </div>
+    <div class="heading-badges" aria-label="Model terbaik">
+      <span class="chip chip-soft"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg> Terbaik: {{ best_model['display_name'] }}</span>
+      <span class="chip chip-mono">5 arsitektur × 2 skenario</span>
+    </div>
+  </div>
+
+  <div class="weather-context" aria-label="Konteks cuaca latar dan model referensi">
+    <span class="weather-context-icon" id="weather-context-icon" aria-hidden="true">🌈</span>
+    <div class="weather-context-copy">
+      <strong>Cuaca latar: <span id="weather-context-label">Rainbow</span></strong>
+      <small>Model referensi: <span id="weather-context-model">ResNet50 + Aug</span></small>
+    </div>
+  </div>
+
+  <div class="predict-top-grid">
+    <section class="card upload-card" aria-labelledby="upload-title">
+      <div class="card-head">
+        <div>
+          <p class="card-kicker">Langkah 1</p>
+          <h2 id="upload-title">Unggah gambar</h2>
+        </div>
+        <span class="chip chip-soft">Maks. 10 MB</span>
+      </div>
+
+      <div class="upload-area" id="upload-area">
+        <div class="dropzone" id="dropzone" role="button" tabindex="0"
+             aria-label="Klik atau tarik dan lepas gambar di sini untuk diunggah">
+          <span class="dropzone-icon" aria-hidden="true">
+            <svg class="icon"><use href="#i-upload"></use></svg>
+          </span>
+          <strong>Tarik &amp; lepas gambar di sini</strong>
+          <span class="muted">atau <span class="link-like">pilih file</span> dari perangkatmu</span>
+          <span class="dropzone-hint">JPG · JPEG · PNG · WEBP</span>
+          <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+        </div>
+
+        <div class="preview hidden" id="preview-wrap">
+          <div class="preview-frame">
+            <img id="preview-image" alt="Pratinjau gambar yang dipilih">
+            <span class="preview-badge" id="preview-size">0 KB</span>
+          </div>
+          <div class="preview-meta">
+            <div class="preview-file">
+              <span class="preview-name" id="preview-name">gambar.jpg</span>
+              <span class="muted small" id="preview-sub">Siap dianalisis</span>
+            </div>
+            <div class="preview-actions">
+              <button class="btn btn-ghost btn-sm" id="btn-change" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>Ganti
+              </button>
+              <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btn-remove" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="inline-error hidden" id="upload-error" role="alert"></p>
+      <p class="upload-tip muted small">
+        <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+        Bisa juga tempel gambar dari clipboard (Ctrl+V).
+      </p>
+
+      <div class="samples">
+        <div class="samples-head">
+          <h3>Coba contoh gambar</h3>
+          <span class="muted small">dari test set</span>
+        </div>
+        <div class="sample-grid" id="sample-grid" aria-live="polite">
+          <div class="sample-skeleton"></div>
+          <div class="sample-skeleton"></div>
+          <div class="sample-skeleton"></div>
+          <div class="sample-skeleton"></div>
+          <div class="sample-skeleton"></div>
+          <div class="sample-skeleton"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card config-card" aria-labelledby="config-title">
+      <div class="card-head">
+        <div>
+          <p class="card-kicker">Langkah 2</p>
+          <h2 id="config-title">Pilih mode &amp; model</h2>
+        </div>
+        <span class="chip chip-soft" id="config-summary">Single Model</span>
+      </div>
+
+      <div class="mode-tabs" role="tablist" aria-label="Mode pengujian model">
+        <button class="mode-btn is-active" id="mode-tab-single" type="button" role="tab"
+                aria-selected="true" aria-controls="mode-panel-single" data-mode="single">
+          <svg class="icon" aria-hidden="true"><use href="#i-scan"></use></svg>
+          <span><strong>Single Model</strong><small>1 model + Grad-CAM</small></span>
+        </button>
+        <button class="mode-btn" id="mode-tab-side" type="button" role="tab"
+                aria-selected="false" aria-controls="mode-panel-side" data-mode="side" tabindex="-1">
+          <svg class="icon" aria-hidden="true"><use href="#i-compare"></use></svg>
+          <span><strong>Side-by-Side Comparison</strong><small>2 model berdampingan</small></span>
+        </button>
+        <button class="mode-btn" id="mode-tab-all" type="button" role="tab"
+                aria-selected="false" aria-controls="mode-panel-all" data-mode="all" tabindex="-1">
+          <svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg>
+          <span><strong>Compare All</strong><small>10 model + konsensus</small></span>
+        </button>
+      </div>
+
+      <p class="mode-desc" id="mode-desc">
+        Jalankan satu arsitektur dengan skenario augmentasi pilihanmu. Hasil menampilkan Top-3
+        prediksi, deskripsi kelas, dan visualisasi Grad-CAM.
+      </p>
+
+      <div class="mode-panel" id="mode-panel-single" data-mode-panel="single" role="tabpanel" aria-labelledby="mode-tab-single">
+        <div class="config-grid">
+          <div class="form-field">
+            <label for="single-arch">Arsitektur</label>
+            <select id="single-arch" class="select-input">
+              {% for arch in architectures %}
+              <option value="{{ arch['id'] }}"{% if arch['id'] == 'resnet50' %} selected{% endif %}>
+                {{ arch['name'] }} · {{ arch['input_size'] }}×{{ arch['input_size'] }} px
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <label class="check-card" for="single-aug">
+            <input type="checkbox" id="single-aug" checked>
+            <span>
+              <strong>Gunakan augmentasi</strong>
+              <small>Aktif = <code>with_aug</code> · nonaktif = <code>no_aug</code></small>
+            </span>
+          </label>
+        </div>
+        <p class="availability-note" id="single-availability" role="status"></p>
+      </div>
+
+      <div class="mode-panel hidden" id="mode-panel-side" data-mode-panel="side" role="tabpanel" aria-labelledby="mode-tab-side" hidden>
+        <div class="config-grid config-grid-side">
+          <div class="model-config-box">
+            <span class="config-badge">Model A</span>
+            <div class="form-field">
+              <label for="side-a-select">Arsitektur</label>
+              <select id="side-a-select" class="select-input">
+                {% for arch in architectures %}
+                <option value="{{ arch['id'] }}"{% if arch['id'] == 'resnet50' %} selected{% endif %}>
+                  {{ arch['name'] }} · {{ arch['input_size'] }}×{{ arch['input_size'] }} px
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <label class="check-inline" for="side-a-aug">
+              <input type="checkbox" id="side-a-aug" checked>
+              <span>Gunakan augmentasi <small>(<code>with_aug</code>)</small></span>
+            </label>
+            <p class="availability-note" id="side-a-availability" role="status"></p>
+          </div>
+          <div class="model-config-box">
+            <span class="config-badge config-badge-b">Model B</span>
+            <div class="form-field">
+              <label for="side-b-select">Arsitektur</label>
+              <select id="side-b-select" class="select-input">
+                {% for arch in architectures %}
+                <option value="{{ arch['id'] }}"{% if arch['id'] == 'vgg16' %} selected{% endif %}>
+                  {{ arch['name'] }} · {{ arch['input_size'] }}×{{ arch['input_size'] }} px
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <label class="check-inline" for="side-b-aug">
+              <input type="checkbox" id="side-b-aug" checked>
+              <span>Gunakan augmentasi <small>(<code>with_aug</code>)</small></span>
+            </label>
+            <p class="availability-note" id="side-b-availability" role="status"></p>
+          </div>
+        </div>
+        <p class="mode-hint">
+          <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+          Dua konfigurasi dijalankan pada gambar yang sama. Hasil menampilkan kartu prediksi,
+          Top-3, waktu inferensi, dan Grad-CAM untuk masing-masing model beserta konsensusnya.
+        </p>
+      </div>
+
+      <div class="mode-panel hidden" id="mode-panel-all" data-mode-panel="all" role="tabpanel" aria-labelledby="mode-tab-all" hidden>
+        <div class="all-filter-row">
+          <div>
+            <strong>Filter skenario</strong>
+            <small>Centang skenario yang ingin dijalankan</small>
+          </div>
+          <div class="filter-checks">
+            <label class="check-inline" for="all-filter-no-aug">
+              <input type="checkbox" id="all-filter-no-aug" checked>
+              <span>Sertakan No-Aug</span>
+            </label>
+            <label class="check-inline" for="all-filter-with-aug">
+              <input type="checkbox" id="all-filter-with-aug" checked>
+              <span>Sertakan With-Aug</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="all-list-head">
+          <strong>Checklist model</strong>
+          <span class="muted small" id="all-selected-count" role="status">10/10 model dipilih</span>
+        </div>
+        <div class="model-checklist" id="model-checklist">
+          {% for arch in architectures %}
+          <div class="model-check-group" data-arch-group="{{ arch['id'] }}">
+            <div class="model-check-group-head">
+              <strong>{{ arch['name'] }}</strong>
+              <span>{{ arch['input_size'] }}×{{ arch['input_size'] }} px</span>
+            </div>
+            <div class="model-check-options">
+              {% for option in arch['options'] %}
+              <label class="check-pill{% if not option['available'] %} is-unavailable{% endif %}" for="check-{{ option['experiment'] }}">
+                <input class="all-model-check" type="checkbox" id="check-{{ option['experiment'] }}"
+                       value="{{ option['experiment'] }}"
+                       data-arch="{{ arch['id'] }}"
+                       data-arch-name="{{ arch['name'] }}"
+                       data-use-aug="{{ 'true' if option['use_aug'] else 'false' }}"
+                       data-scenario="{{ option['augmentation'] }}"
+                       data-available="{{ 'true' if option['available'] else 'false' }}"
+                       {% if option['available'] %}checked{% else %}disabled{% endif %}>
+                <span class="check-pill-label">{{ option['augmentation_label'] }}</span>
+                {% if option['is_best'] %}<small class="mini-best">Terbaik</small>{% endif %}
+                {% if not option['available'] %}<small class="mini-off">Tidak tersedia</small>{% endif %}
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="mode-hint">
+          <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+          Compare All menjalankan model terpilih secara berurutan. Grad-CAM nonaktif secara default
+          untuk mode ini agar lebih cepat; gunakan Side-by-Side untuk Grad-CAM kedua model.
+        </p>
+      </div>
+
+      <p class="inline-note config-note hidden" id="config-note" role="status"></p>
+
+      <button class="btn btn-primary btn-block" id="predict-btn" type="button" disabled>
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span class="btn-label">Analisis Gambar</span>
+        <svg class="icon btn-arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+      </button>
+    </section>
+  </div>
+
+  <section class="results-section" aria-label="Hasil analisis model">
+    <div id="result-empty" class="card empty-state">
+      <div class="empty-illustration" aria-hidden="true">
+        <svg class="icon"><use href="#i-scan"></use></svg>
+      </div>
+      <h2>Hasil prediksi akan muncul di sini</h2>
+      <p>Unggah gambar atau pilih salah satu contoh di atas, lalu pilih mode dan model sebelum menjalankan analisis.</p>
+      <ol class="steps-mini">
+        <li>
+          <span>1</span>
+          <div><strong>Pilih gambar</strong><small>Upload file atau klik contoh yang tersedia</small></div>
+        </li>
+        <li>
+          <span>2</span>
+          <div><strong>Tentukan mode &amp; model</strong><small>Single, Side-by-Side, atau Compare All</small></div>
+        </li>
+        <li>
+          <span>3</span>
+          <div><strong>Jalankan analisis</strong><small>Lihat prediksi, waktu inferensi, dan Grad-CAM</small></div>
+        </li>
+      </ol>
+    </div>
+
+    <div id="result-loading" class="card loading-state hidden" aria-live="polite">
+      <div class="radar" aria-hidden="true">
+        <span></span><span></span><span></span>
+        <svg class="icon"><use href="#i-storm"></use></svg>
+      </div>
+      <h2 id="loading-title">Menganalisis gambar...</h2>
+      <p id="loading-text">Menjalankan inferensi model dan menyiapkan hasil.</p>
+      <div class="loading-progress" role="progressbar" aria-label="Sedang memproses">
+        <span></span>
+      </div>
+      <p class="loading-elapsed">
+        <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+        <span id="loading-elapsed">0 dtk</span>
+      </p>
+    </div>
+
+    <div id="result-error" class="card error-state hidden" role="alert">
+      <span class="state-icon state-icon-danger" aria-hidden="true">
+        <svg class="icon"><use href="#i-alert"></use></svg>
+      </span>
+      <h2>Gagal memproses permintaan</h2>
+      <p id="result-error-text">Terjadi kesalahan. Silakan coba lagi.</p>
+      <button class="btn btn-secondary" id="retry-btn" type="button">
+        <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Coba lagi
+      </button>
+    </div>
+
+    <div id="result-panel" class="hidden"></div>
+  </section>
+</section>
+{% endblock %}

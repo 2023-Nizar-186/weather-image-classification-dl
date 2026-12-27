@@ -75,27 +75,33 @@ Sebaran kelas setelah pembersihan:
 
 ### 1.6 Fitur Custom Web AI
 
-Custom Web AI dibuat dengan Flask (Python) dan frontend HTML, CSS, serta JavaScript murni tanpa framework atau build step tambahan:
+Custom Web AI dibuat dengan Flask (Python) dan frontend HTML, CSS, serta JavaScript murni tanpa framework atau build step tambahan. Aplikasi terdiri dari tiga halaman:
 
-- **Upload fleksibel**: drag & drop, klik pemilih file, tempel gambar dari clipboard, pratinjau gambar, ganti/hapus gambar, dan 11 contoh gambar bawaan (satu per kelas).
-- **Validasi input**: ekstensi `.jpg`, `.jpeg`, `.png`, `.webp`; ukuran maksimal 10 MB; validasi isi gambar dengan Pillow; perlindungan dari decompression bomb; pesan kesalahan berbahasa Indonesia.
-- **Hasil prediksi**: kelas utama beserta confidence, tiga probabilitas teratas (Top-3) dalam bentuk bar, deskripsi fenomena cuaca dalam bahasa Indonesia, dan tag karakteristik kelas.
-- **Explainable AI (Grad-CAM)**: tiga tampilan berupa gambar asli, heatmap, dan overlay; dapat diperbesar melalui lightbox.
-- **Dashboard analisis**: KPI model terbaik, tabel 10 eksperimen yang dapat difilter dan diurutkan, grafik perbandingan no-augmentasi vs augmentasi (Macro F1 dan accuracy), grafik F1 per kelas, confusion matrix interaktif beserta kesalahan tersering, ringkasan analisis, dan galeri 8 gambar hasil eksperimen.
-- **Tema terang/gelap**, navigasi tab `#prediksi` dan `#analisis`, desain responsif untuk desktop dan perangkat seluler.
-- **Endpoint operasional**: `/health` untuk health check deployment, `/api/metrics` untuk data dashboard, `/api/samples` untuk gambar contoh, dan `/api/predict` untuk inferensi.
-- **Penanganan model besar**: model `best_model.keras` (200,97 MB) tidak di-commit ke git. Loader memeriksa file lokal lalu mengunduh otomatis dari `MODEL_URL` (Google Drive melalui `gdown` atau URL langsung/Hugging Face melalui `requests`) dengan validasi file `.keras` dan penulisan atomik.
+- **Landing page (`/`)**: ringkasan proyek, 11 kelas cuaca, metrik utama, katalog 5 arsitektur beserta status ketersediaan 10 model, dan tautan menuju halaman uji model serta analisis.
+- **Halaman uji model (`/predict`)** dengan tiga mode:
+  - **Single Model**: satu arsitektur dan skenario augmentasi, menampilkan prediksi utama, Top-3, deskripsi kelas, dan Grad-CAM.
+  - **Side-by-Side Comparison**: dua konfigurasi model berdampingan, ringkasan konsensus, dan Grad-CAM untuk masing-masing model.
+  - **Compare All**: memilih beberapa model yang tersedia (maksimal 10) untuk dibandingkan dalam satu tabel beserta konsensus; Grad-CAM dimatikan pada mode ini.
+- **Katalog model 5 x 2**: `custom_cnn`, `resnet50`, `vgg16`, `inceptionv3`, dan `mobilenetv2`, masing-masing dengan skenario `no_aug` dan `with_aug` (total 10 file `<arsitektur>_<skenario>.keras`). Model default dan terbaik adalah `resnet50_with_aug`.
+- **Upload fleksibel**: drag & drop, klik pemilih file, tempel gambar dari clipboard, pratinjau gambar, ganti/hapus gambar, dan 11 contoh gambar bawaan (satu per kelas). Memilih gambar atau mengubah konfigurasi hanya memperbarui pratinjau; prediksi dijalankan saat tombol prediksi ditekan.
+- **Validasi input**: ekstensi `.jpg`, `.jpeg`, `.png`, `.webp`; ukuran maksimal 10 MB; validasi isi gambar dengan Pillow; perlindungan dari decompression bomb; pesan kesalahan berbahasa Indonesia, termasuk konfigurasi model tidak valid atau model yang tidak tersedia.
+- **Explainable AI (Grad-CAM)**: tiga tampilan berupa gambar asli, heatmap, dan overlay untuk layer konvolusi yang sesuai dengan arsitektur model; dapat diperbesar melalui lightbox.
+- **Dashboard analisis (`/analytics`)**: KPI model terbaik, tabel 10 eksperimen yang dapat difilter dan diurutkan, grafik perbandingan no-augmentasi vs augmentasi (Macro F1 dan accuracy), grafik F1 per kelas, confusion matrix interaktif beserta kesalahan tersering, ringkasan analisis, dan galeri 8 gambar hasil eksperimen.
+- **Tema terang/gelap**, navigasi antarhalaman yang responsif untuk desktop dan perangkat seluler.
+- **Endpoint operasional**: `/health` untuk health check deployment, `/api/models` untuk katalog model, `/api/samples` untuk gambar contoh, `/api/metrics` untuk data dashboard, `/api/predict` untuk inferensi satu model, dan `/api/predict/compare` untuk perbandingan.
+- **Cache model LRU**: model dimuat secara malas saat pertama kali dipakai dan disimpan di cache thread-safe dengan batas default 2 model (`MODEL_CACHE_LIMIT`); model yang paling lama tidak dipakai dikeluarkan untuk menghemat RAM.
+- **Penanganan model besar**: file `*.keras` (5,6-210,7 MB per model) tidak di-commit ke git. Konfigurasi default dapat memakai file kanonik `resnet50_with_aug.keras` atau fallback `best_model.keras`; bila belum ada, loader dapat mengunduh model default dari `MODEL_URL` (Google Drive melalui `gdown` atau URL langsung/Hugging Face melalui `requests`) dengan validasi arsip Keras dan penulisan atomik.
 
 ### 1.7 Teknologi
 
 | Lapisan | Teknologi |
 |---|---|
 | Backend | Python 3.12+, Flask 3, TensorFlow/Keras, NumPy, Pillow, OpenCV headless |
-| Frontend | HTML5, CSS3, JavaScript vanilla (tanpa framework) |
-| Explainable AI | Grad-CAM pada layer konvolusi terakhir |
+| Frontend | HTML5, CSS3, JavaScript vanilla (tanpa framework), multi-halaman |
+| Explainable AI | Grad-CAM pada layer konvolusi yang sesuai per arsitektur |
 | Training | TensorFlow/Keras, scikit-learn, pandas, matplotlib (notebook) |
 | Deployment | Gunicorn (Linux/macOS), Docker, health check, `MODEL_URL` |
-| Pengujian | pytest (14 test) |
+| Pengujian | pytest (26 test) + pemeriksaan browser Playwright |
 
 ---
 
@@ -107,7 +113,7 @@ Custom Web AI dibuat dengan Flask (Python) dan frontend HTML, CSS, serta JavaScr
 - `pip` (pada virtualenv standar) atau [PDM](https://pdm-project.org/) 2.x (disarankan bila memakai `pdm.lock`).
 - Git.
 - Opsional Docker untuk menjalankan container.
-- RAM minimal 4 GB (disarankan 8 GB); file model berukuran 200,97 MB.
+- RAM minimal 4 GB (disarankan 8 GB atau lebih); file model berukuran 5,6-210,7 MB per model, dan cache default menyimpan hingga 2 model di memori.
 - Tidak wajib GPU untuk menjalankan aplikasi web; inferensi berjalan di CPU.
 
 ### 2.2 Clone Repository dan Siapkan Virtual Environment
@@ -186,15 +192,21 @@ Dependensi utama yang tercantum di `requirements.txt`: `flask`, `gunicorn` (khus
 
 ### 2.4 Siapkan File Model
 
-File model tidak ikut di-commit karena berukuran besar (`.gitignore` mengabaikan `*.keras`). Ada dua cara menyediakannya:
-
-**Cara 1 - File lokal.** Letakkan file model di:
+File model tidak ikut di-commit karena berukuran besar (`.gitignore` mengabaikan `*.keras`). Registry aplikasi mengenali 10 file kanonik di `artifacts/models/`:
 
 ```text
-artifacts/models/best_model.keras
+artifacts/models/
+├── custom_cnn_no_aug.keras      custom_cnn_with_aug.keras
+├── resnet50_no_aug.keras        resnet50_with_aug.keras
+├── vgg16_no_aug.keras           vgg16_with_aug.keras
+├── inceptionv3_no_aug.keras     inceptionv3_with_aug.keras
+├── mobilenetv2_no_aug.keras     mobilenetv2_with_aug.keras
+└── best_model_info.json
 ```
 
-**Cara 2 - Unduh otomatis melalui `MODEL_URL`.** Aplikasi akan mengunduh model saat pertama kali dibutuhkan (atau saat startup jika memakai `python src/app.py` dengan `PRELOAD_MODEL=1`).
+**Cara 1 - File lokal.** Letakkan file model yang diinginkan di folder tersebut sesuai nama kanonik `<arsitektur>_<skenario>.keras`. Khusus konfigurasi default `resnet50_with_aug`, file lama `artifacts/models/best_model.keras` tetap didukung sebagai fallback jika file kanoniknya belum ada. Model dengan file yang tidak ditemukan akan tampil tidak tersedia di UI dan mengembalikan `503` bila dipilih.
+
+**Cara 2 - Unduh otomatis model default melalui `MODEL_URL`.** Jika konfigurasi default belum tersedia, aplikasi dapat mengunduhnya saat pertama kali dibutuhkan (atau saat startup jika memakai `python src/app.py` dengan `PRELOAD_MODEL=1`). Model non-default tidak diunduh otomatis dan harus disediakan sebagai file lokal.
 
 Windows PowerShell:
 
@@ -215,7 +227,7 @@ python src/app.py
 - Link Google Drive yang dibagikan publik (`https://drive.google.com/file/d/<FILE_ID>/view...`) - diunduh dengan `gdown`.
 - URL unduhan langsung, misalnya file di Hugging Face (`https://huggingface.co/<user>/<repo>/resolve/main/best_model.keras`) - diunduh dengan `requests`.
 
-Model yang diunduh divalidasi sebagai arsip Keras yang valid lalu dipindahkan secara atomik ke `artifacts/models/best_model.keras`. Jika file lokal sudah ada, proses unduh dilewati. Jangan gunakan URL yang membutuhkan autentikasi atau token di query string karena URL tersebut tidak boleh dibagikan.
+Model yang diunduh divalidasi sebagai arsip Keras yang valid lalu dipindahkan secara atomik ke path model default dari `best_model_info.json` (default `artifacts/models/best_model.keras`). Jika file default sudah tersedia, proses unduh dilewati. Jangan gunakan URL yang membutuhkan autentikasi atau token di query string karena URL tersebut tidak boleh dibagikan.
 
 ### 2.5 Menjalankan Aplikasi
 
@@ -253,12 +265,13 @@ Buka `http://localhost:5000` di browser. Server membaca konfigurasi dari environ
 |---|---|---|
 | `HOST` | `0.0.0.0` | Alamat bind server Flask |
 | `PORT` | `5000` | Port server |
-| `MODEL_URL` | kosong | URL unduhan model jika file lokal belum ada |
-| `PRELOAD_MODEL` | `1` | `1` memuat model saat startup `python src/app.py`; `0` memuat saat prediksi pertama |
+| `MODEL_URL` | kosong | URL unduhan model default jika file lokal belum ada |
+| `MODEL_CACHE_LIMIT` | `2` | Jumlah maksimum model yang disimpan di cache LRU (1-32) |
+| `PRELOAD_MODEL` | `0` | `1` memuat model default saat startup `python src/app.py`; `0` memuat saat pertama kali dibutuhkan |
 | `FLASK_DEBUG` | `0` | `1` mengaktifkan mode debug Flask (hanya untuk pengembangan lokal) |
 | `LOG_LEVEL` | `INFO` | Level logging aplikasi |
 
-Catatan: `python src/app.py` memuat model terlebih dahulu sebelum server siap (beberapa detik tergantung CPU). Prediksi pertama juga mencakup proses tracing grafik TensorFlow untuk Grad-CAM; panggilan berikutnya jauh lebih cepat.
+Catatan: secara default `python src/app.py` tidak memuat model sebelum server siap. Model dimuat secara malas pada prediksi pertama untuk konfigurasi yang dipilih; prediksi pertama juga mencakup tracing grafik TensorFlow untuk Grad-CAM sehingga lebih lama, sedangkan panggilan berikutnya untuk model yang sama (atau masih ada di cache) jauh lebih cepat. Halaman yang tersedia: `/` (landing), `/predict` (uji model), dan `/analytics` (dashboard).
 
 ### 2.6 Menjalankan di Produksi dengan Gunicorn
 
@@ -275,18 +288,18 @@ PORT=8080 WEB_CONCURRENCY=1 GUNICORN_THREADS=4 MODEL_URL="https://..." \
   gunicorn --config gunicorn.conf.py src.app:app
 ```
 
-Gunakan **1 worker** untuk menghemat RAM karena setiap worker memuat model ~201 MB beserta TensorFlow. Jika ingin menambah worker, pastikan kapasitas RAM mencukupi.
+Gunakan **1 worker** untuk menghemat RAM karena setiap worker dapat memuat hingga `MODEL_CACHE_LIMIT` model (default 2) beserta TensorFlow. Arsitektur besar seperti ResNet50 dan VGG16 masing-masing berukuran sekitar 200 MB di disk, sehingga sesuaikan batas cache dan kapasitas RAM bila menambah worker.
 
 ### 2.7 Menjalankan dengan Docker
 
-Build image (jika `artifacts/models/best_model.keras` ada di mesin lokal, file tersebut disertakan ke dalam image):
+Build image. `Dockerfile` menyalin seluruh folder `artifacts/`, sehingga semua file `.keras` yang ada di `artifacts/models/` pada mesin lokal ikut disertakan ke dalam image:
 
 ```bash
 docker build -t weathervision .
 docker run --rm -p 7860:7860 weathervision
 ```
 
-Jika model tidak ada di mesin lokal, berikan `MODEL_URL`:
+Jika model default tidak ada di mesin lokal, berikan `MODEL_URL` (hanya mengunduh model default):
 
 ```bash
 docker run --rm -p 7860:7860 \
@@ -294,11 +307,11 @@ docker run --rm -p 7860:7860 \
   weathervision
 ```
 
-Atau mount file model dari host:
+Atau mount folder model dari host agar model lokal (termasuk model non-default) dapat dipakai tanpa rebuild:
 
 ```bash
 docker run --rm -p 7860:7860 \
-  -v "$(pwd)/artifacts/models/best_model.keras:/app/artifacts/models/best_model.keras:ro" \
+  -v "$(pwd)/artifacts/models:/app/artifacts/models:ro" \
   weathervision
 ```
 
@@ -316,41 +329,83 @@ Atau melalui PDM:
 pdm run test
 ```
 
-Jika file model tersedia, hasil yang diharapkan adalah **14 passed** (mencakup `/health`, halaman utama, `/api/samples`, `/api/metrics`, penyajian gambar artefak, validasi ekstensi/isi/ukuran file, prediksi sample, prediksi upload, dan Grad-CAM). Jika `artifacts/models/best_model.keras` tidak tersedia, test yang membutuhkan inferensi akan dilewati otomatis dengan status *skipped*.
+Jika file model yang dibutuhkan tersedia, hasil yang diharapkan adalah **26 passed**. Cakupan pengujian meliputi `/health`, halaman `/`, `/predict`, `/analytics`, `/api/models`, `/api/samples`, `/api/metrics`, penyajian gambar artefak, validasi ekstensi/isi/ukuran file, validasi arsitektur/augmentasi, prediksi sample dan upload, override arsitektur, Grad-CAM, perbandingan Side-by-Side dan Compare All, kegagalan parsial, serta kondisi semua model tidak tersedia (`503`). Jika model default tidak tersedia, test inferensi terkait akan dilewati otomatis (*skipped*); test perbandingan dengan `custom_cnn` juga dilewati bila file `custom_cnn_no_aug.keras`/`custom_cnn_with_aug.keras` tidak ada.
 
 ### 2.9 Dokumentasi API
 
 | Metode | Endpoint | Fungsi |
 |---|---|---|
-| `GET` | `/` | Menyajikan halaman utama Custom Web AI |
-| `GET` | `/health` | Health check JSON (status `ok`/`degraded`, ketersediaan dan status muat model, konfigurasi `MODEL_URL`) |
+| `GET` | `/` | Landing page: ringkasan proyek, katalog arsitektur, dan status ketersediaan model |
+| `GET` | `/predict` | Halaman uji model: Single Model, Side-by-Side Comparison, dan Compare All |
+| `GET` | `/analytics` | Dashboard analisis 10 eksperimen, confusion matrix, dan galeri figur |
+| `GET` | `/health` | Health check JSON: `status`, versi, `model_available`, `model_loaded`, `loaded_models`, `gradcam_available`, `cache`, dan `best_model` |
+| `GET` | `/api/models` | Katalog 5 arsitektur x 2 skenario, daftar 10 model, status ketersediaan, model default, dan `cache` |
 | `GET` | `/api/samples` | Daftar 11 gambar contoh bawaan |
 | `GET` | `/api/metrics` | Metrik lengkap untuk dashboard analisis |
 | `GET` | `/figures/<filename>` | Menyajikan file grafik dari `artifacts/figures/` |
-| `POST` | `/api/predict` | Prediksi gambar + Top-3 + Grad-CAM |
+| `POST` | `/api/predict` | Prediksi satu model + Top-3 + Grad-CAM |
+| `POST` | `/api/predict/compare` | Perbandingan beberapa model + konsensus (+ Grad-CAM opsional) |
 
-Contoh pemanggilan `/api/predict` dengan file:
+Contoh pemanggilan `/api/predict` dengan file dan model tertentu:
 
 ```bash
 curl -X POST http://localhost:5000/api/predict \
-  -F "file=@contoh-cuaca.jpg"
+  -F "file=@contoh-cuaca.jpg" \
+  -F "architecture=mobilenetv2" \
+  -F "use_aug=false"
 ```
 
-Contoh dengan gambar contoh bawaan:
+Contoh dengan gambar contoh bawaan (memakai konfigurasi model default):
 
 ```bash
 curl -X POST http://localhost:5000/api/predict \
   -F "sample=rain"
 ```
 
-Field `file` (atau `image`) menerima multipart image dengan ekstensi `.jpg`, `.jpeg`, `.png`, `.webp`, maksimal 10 MB. Field `sample` menerima nama file, label kelas, atau nama tanpa ekstensi dari `static/samples/` (misalnya `rain` atau `rain.jpg`).
+Field `file` (atau `image`) menerima multipart image dengan ekstensi `.jpg`, `.jpeg`, `.png`, `.webp`, maksimal 10 MB. Field `sample` menerima nama file, label kelas, atau nama tanpa ekstensi dari `static/samples/` (misalnya `rain` atau `rain.jpg`). Untuk `/api/predict`, field opsional `architecture` (alias `arch`) menerima `custom_cnn`, `resnet50`, `vgg16`, `inceptionv3`, atau `mobilenetv2`; field opsional `use_aug` (alias `augmentation`) menerima nilai boolean (`true`/`false`) atau `with_aug`/`no_aug`. Jika tidak dikirim, keduanya mengikuti konfigurasi model terbaik (`resnet50_with_aug`).
 
-Contoh ringkas respons sukses:
+Contoh pemanggilan `/api/predict/compare` mode Side-by-Side:
+
+```bash
+curl -X POST http://localhost:5000/api/predict/compare \
+  -F "file=@contoh-cuaca.jpg" \
+  -F "mode=side" \
+  -F 'models=[{"arch":"custom_cnn","use_aug":false},{"arch":"resnet50","use_aug":true}]' \
+  -F "include_gradcam=true"
+```
+
+Contoh Compare All untuk seluruh 10 model (tanpa `models`) atau subset pilihan:
+
+```bash
+curl -X POST http://localhost:5000/api/predict/compare \
+  -F "sample=rain" \
+  -F "mode=all"
+
+curl -X POST http://localhost:5000/api/predict/compare \
+  -F "sample=rain" \
+  -F "mode=all" \
+  -F 'models=[{"arch":"custom_cnn","use_aug":false},{"arch":"mobilenetv2","use_aug":true}]'
+```
+
+Ketentuan `/api/predict/compare`:
+
+- `models` adalah array JSON (atau string JSON di multipart) berisi objek `{"arch": ..., "use_aug": ...}`; alias yang diterima adalah `architecture`/`model` untuk arsitektur dan `augmentation` (`with_aug`/`no_aug`) atau `aug` untuk augmentasi. String arsitektur polos juga diterima dan memakai augmentasi default.
+- `mode` menerima `side` (alias `pair`/`side_by_side`), `all` (alias `semua`), atau mode perbandingan umum. `mode=all` tanpa `models` otomatis memakai seluruh 10 model; `models=all` juga diterima.
+- Minimal 1 dan maksimal 10 model; konfigurasi duplikat dihapus dengan tetap mempertahankan urutan permintaan pertama. Urutan `results` mengikuti urutan permintaan.
+- `include_gradcam` (alias `gradcam`) dapat diisi boolean. Jika tidak dikirim, Grad-CAM aktif untuk perbandingan hingga 2 model (Side-by-Side) dan nonaktif untuk `mode=all` atau lebih dari 2 model. UI Compare All selalu mengirim `include_gradcam=false`.
+- Jika sebagian model gagal dimuat atau gagal diinferensi, respons tetap `200` dengan `partial=true` dan entri gagal memiliki `error`, `error_type` (`unavailable`/`load_error`/`inference_error`), `prediction: null`, serta `gradcam.skipped=true`. Jika semua model tidak tersedia, respons `503`; jika semua gagal saat inferensi, respons `500`.
+
+Contoh ringkas respons sukses `/api/predict`:
 
 ```json
 {
   "success": true,
   "filename": "rain.jpg",
+  "experiment": "resnet50_with_aug",
+  "architecture": "resnet50",
+  "use_aug": true,
+  "display_name": "ResNet50 + Aug",
+  "is_best_model": true,
   "prediction": {
     "label": "rain",
     "title": "Hujan",
@@ -376,14 +431,24 @@ Contoh ringkas respons sukses:
   "model": {
     "experiment": "resnet50_with_aug",
     "architecture": "resnet50",
+    "architecture_name": "ResNet50",
+    "augmentation": "with_aug",
+    "augmentation_label": "With-Aug",
+    "use_aug": true,
+    "display_name": "ResNet50 + Aug",
     "input_size": 224,
-    "selected_on": "val_f1_macro"
+    "selected_on": "val_f1_macro",
+    "model_file": "resnet50_with_aug.keras",
+    "is_best_model": true
   },
+  "inference_ms": 120,
   "elapsed_ms": 201
 }
 ```
 
-Kode status kesalahan: `400` untuk format/isi gambar tidak valid atau field kosong, `404` untuk sample atau endpoint tidak ditemukan, `413` untuk file melebihi 10 MB, `503` jika model belum tersedia dan belum dapat diunduh, dan `500` untuk kegagalan internal.
+Respons `/api/predict/compare` memuat field tingkat atas `success`, `filename`, `mode`, `include_gradcam`, `requested_models`, `completed_models`, `failed_models`, `partial`, `results`, `consensus`, `best_model`, `total_inference_ms`, dan `elapsed_ms`. Setiap entri `results` memuat metadata model, `prediction`, `top_k`, `class_info`, `description`, `gradcam`, `model`, `inference_ms`, dan `success`. Objek `consensus` memuat `prediction`, `label`, `title`, `english`, `count`, `total`, `percentage`, `unanimous`, `has_majority`, `summary`, `display_summary`, dan `distribution`.
+
+Kode status kesalahan umum: `400` untuk format/isi gambar tidak valid, field kosong/tidak valid, arsitektur tidak dikenal, atau daftar model perbandingan tidak valid; `404` untuk sample atau endpoint tidak ditemukan; `413` untuk file melebihi 10 MB; `503` jika model yang diminta tidak tersedia (atau semua model perbandingan tidak tersedia) dan model default tidak dapat diunduh; `500` untuk kegagalan internal atau seluruh model perbandingan gagal diinferensi.
 
 ### 2.10 Struktur Proyek
 
@@ -403,21 +468,25 @@ weather-image-classification-dl/
 │   │   ├── analysis.md
 │   │   └── corrupt_files.csv / ambiguous_duplicates.csv
 │   └── models/
-│       ├── best_model_info.json  # metadata model terbaik
-│       └── best_model.keras      # 200,97 MB, tidak di-commit
+│       ├── best_model_info.json            # metadata model terbaik
+│       ├── <arsitektur>_<skenario>.keras   # 10 file kanonik (tidak di-commit)
+│       └── best_model.keras                # fallback default (tidak di-commit)
 ├── dataset/                      # dataset mentah per kelas, tidak di-commit
 ├── src/
-│   ├── app.py                    # backend Flask, API, loader model, metrik
-│   ├── gradcam.py                # inferensi + Grad-CAM
+│   ├── app.py                    # backend Flask, registry + cache LRU, API, metrik
+│   ├── gradcam.py                # inferensi + Grad-CAM per arsitektur
 │   └── train_weather_classification.ipynb
 ├── static/
-│   ├── app.js                    # logika frontend
+│   ├── app.js                    # logika landing, prediksi, perbandingan, analitik
 │   ├── style.css                 # tema terang/gelap responsif
 │   └── samples/                  # 11 contoh gambar bawaan
 ├── templates/
-│   └── index.html                # halaman utama dan dashboard
+│   ├── base.html                 # shell navigasi, tema, lightbox
+│   ├── landing.html              # halaman landing
+│   ├── predict.html              # halaman uji model dan perbandingan
+│   └── analytics.html            # dashboard analisis
 ├── tests/
-│   └── test_app.py               # 14 pengujian endpoint dan validasi
+│   └── test_app.py               # 26 pengujian endpoint, validasi, perbandingan
 ├── Dockerfile
 ├── .dockerignore
 ├── gunicorn.conf.py
@@ -430,10 +499,10 @@ weather-image-classification-dl/
 
 ### 2.11 Catatan Deployment
 
-- Atur `MODEL_URL` sebagai environment variable/secret di platform deployment, lalu pastikan file dapat diunduh publik. Jika platform menyediakan persistent volume, simpan model di `artifacts/models/best_model.keras` agar tidak diunduh berulang saat restart.
+- Atur `MODEL_URL` sebagai environment variable/secret di platform deployment, lalu pastikan file model default dapat diunduh publik. Jika platform menyediakan persistent volume, simpan model di `artifacts/models/` agar tidak diunduh berulang saat restart. Untuk fitur perbandingan multi-arsitektur, sediakan file kanonik `<arsitektur>_<skenario>.keras` di folder tersebut (model non-default tidak diunduh otomatis oleh `MODEL_URL`).
 - Platform seperti Hugging Face Spaces (Docker), Railway, Render, atau VPS dapat memakai `Dockerfile` yang tersedia. Untuk VPS dengan Gunicorn, jalankan `gunicorn --config gunicorn.conf.py src.app:app` di balik reverse proxy (Nginx/Caddy) dan arahkan domain ke port aplikasi.
-- Jalankan health check ke `/health`. Respons `200` dengan `"status": "ok"` menandakan model tersedia atau sudah termuat; `"status": "degraded"` berarti model belum ada dan `MODEL_URL` belum dikonfigurasi.
-- Model dimuat secara malas pada request pertama jika memakai Gunicorn, sehingga request pertama bisa lebih lama (mengunduh model bila perlu, lalu memuat dan melakukan tracing Grad-CAM). Timeout Gunicorn diset 180 detik.
+- Jalankan health check ke `/health`. Respons `200` dengan `"status": "ok"` menandakan model default tersedia atau sudah ada model termuat; `"status": "degraded"` berarti model default belum ada dan belum termuat. Field `loaded_models`, `gradcam_available`, dan `cache` menunjukkan kondisi cache model LRU.
+- Model dimuat secara malas pada request pertama jika memakai Gunicorn, sehingga request pertama bisa lebih lama (mengunduh model default bila perlu, lalu memuat dan melakukan tracing Grad-CAM). Timeout Gunicorn diset 180 detik. Sesuaikan `MODEL_CACHE_LIMIT` (default 2) dengan kapasitas RAM server.
 - Jangan meng-commit file `.keras`, dataset, atau `.env` ke repositori publik.
 
 ---
@@ -498,7 +567,7 @@ Augmentasi (hanya train, `with_aug`) terdiri dari `RandomFlip("horizontal")`, `R
 | Test loss | 0,3279 |
 | Waktu training | 1.921,6 detik |
 | Ukuran file model | 200,97 MB |
-| File model | `artifacts/models/best_model.keras` |
+| File model | `artifacts/models/resnet50_with_aug.keras` (fallback: `best_model.keras`) |
 | Metadata | `artifacts/models/best_model_info.json` |
 
 ### 3.6 Grad-CAM (Explainable AI)
