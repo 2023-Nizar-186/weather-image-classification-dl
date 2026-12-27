@@ -775,7 +775,7 @@ Semua gambar di bawah dihasilkan dari notebook training dan tersimpan di `artifa
 Demo online dapat diakses pada alamat berikut setelah proses deployment (ganti placeholder dengan domain hasil deploy):
 
 ```text
-https://<domain-deploy-kamu>
+https://weather.withnisya.my.id/
 ```
 
 Untuk menjalankan demo secara lokal, gunakan `http://localhost:5000` setelah menjalankan `python src/app.py`. Setelah deployment, pastikan `https://<domain-deploy-kamu>/health` mengembalikan `"status": "ok"` dan model tersedia.
