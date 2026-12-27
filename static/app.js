@@ -2757,7 +2757,7 @@
       return `<g>` +
         `<rect x="${x1}" y="${y1}" width="${barW}" height="${h1}" rx="5" class="bar-noaug" />` +
         `<text x="${x1 + barW / 2}" y="${y1 - 5}" text-anchor="middle" class="landing-bar-val">${v1}</text>` +
-        `<rect x="${x2}" y="${y2}" width="${barW}" height="${h2}" rx="5" fill="url(#wvBarGrad)" />` +
+        `<rect x="${x2}" y="${y2}" width="${barW}" height="${h2}" rx="5" fill="#2563eb" />` +
         `<text x="${x2 + barW / 2}" y="${y2 - 5}" text-anchor="middle" class="landing-bar-val is-accent">${v2}</text>` +
         `<text x="${cx}" y="${height - 12}" text-anchor="middle" class="chart-bar-label">${escapeHtml(item.label)}</text>` +
         `</g>`;

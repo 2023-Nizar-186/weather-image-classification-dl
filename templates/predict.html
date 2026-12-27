@@ -1,23 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Uji Model — WeatherVision{% endblock %}
-{% block description %}Uji satu model, bandingkan dua konfigurasi, atau jalankan seluruh 10 model WeatherVision dengan Grad-CAM.{% endblock %}
+{% block title %}Uji Model | WeatherVision{% endblock %}
+{% block description %}Klasifikasi 11 kelas cuaca dengan 5 arsitektur dan visualisasi Grad-CAM.{% endblock %}
 
 {% block content %}
 <section class="view predict-view">
   <div class="section-heading predict-heading">
-    <div>
-      <p class="eyebrow"><span class="pulse-dot"></span> Lab Prediksi · {{ architectures|length }} Arsitektur · 10 Model</p>
-      <h1>Uji Model &amp; Bandingkan Prediksi</h1>
-      <p class="section-lead">
-        Unggah gambar langit, jalan, atau pemandangan di sekitarmu. Pilih <strong>Single Model</strong>
-        untuk prediksi + Grad-CAM, <strong>Side-by-Side Comparison</strong> untuk membandingkan dua
-        konfigurasi, atau <strong>Compare All</strong> untuk menjalankan seluruh model.
-      </p>
-    </div>
-    <div class="heading-badges" aria-label="Model terbaik">
-      <span class="chip chip-soft"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg> Terbaik: {{ best_model['display_name'] }}</span>
-      <span class="chip chip-mono">5 arsitektur × 2 skenario</span>
-    </div>
+    <h1>Uji Model</h1>
   </div>
 
   <div class="weather-context" aria-label="Konteks cuaca latar dan model referensi">
@@ -31,10 +19,7 @@
   <div class="predict-top-grid">
     <section class="card upload-card" aria-labelledby="upload-title">
       <div class="card-head">
-        <div>
-          <p class="card-kicker">Langkah 1</p>
-          <h2 id="upload-title">Unggah gambar</h2>
-        </div>
+        <h2 id="upload-title">Unggah Gambar</h2>
         <span class="chip chip-soft">Maks. 10 MB</span>
       </div>
 
@@ -96,10 +81,7 @@
 
     <section class="card config-card" aria-labelledby="config-title">
       <div class="card-head">
-        <div>
-          <p class="card-kicker">Langkah 2</p>
-          <h2 id="config-title">Pilih mode &amp; model</h2>
-        </div>
+        <h2 id="config-title">Konfigurasi Model</h2>
         <span class="chip chip-soft" id="config-summary">Single Model</span>
       </div>
 
@@ -120,11 +102,6 @@
           <span><strong>Compare All</strong><small>10 model + konsensus</small></span>
         </button>
       </div>
-
-      <p class="mode-desc" id="mode-desc">
-        Jalankan satu arsitektur dengan skenario augmentasi pilihanmu. Hasil menampilkan Top-3
-        prediksi, deskripsi kelas, dan visualisasi Grad-CAM.
-      </p>
 
       <div class="mode-panel" id="mode-panel-single" data-mode-panel="single" role="tabpanel" aria-labelledby="mode-tab-single">
         <div class="config-grid">

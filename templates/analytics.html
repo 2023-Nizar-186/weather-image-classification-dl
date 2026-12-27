@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Analisis Model — WeatherVision{% endblock %}
+{% block title %}Analisis Model | WeatherVision{% endblock %}
 {% block description %}Dashboard analisis 10 eksperimen WeatherVision: metrik, perbandingan arsitektur, confusion matrix, dan galeri grafik.{% endblock %}
 
 {% block content %}
@@ -81,8 +81,7 @@
       <div class="card best-strip">
         <span class="best-strip-icon" aria-hidden="true"><svg class="icon"><use href="#i-target"></use></svg></span>
         <div class="best-strip-body">
-          <p id="best-strip-text">—</p>
-          <div class="best-strip-meta" id="best-strip-meta"></div>
+          <p>Model terpilih: <code>resnet50_with_aug</code> (val_f1_macro: 0,9069 · 200,97 MB · 25 epoch · 32 mnt)</p>
         </div>
       </div>
 
