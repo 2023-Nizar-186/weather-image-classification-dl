@@ -229,68 +229,98 @@ python src/app.py
 
 Model yang diunduh divalidasi sebagai arsip Keras yang valid lalu dipindahkan secara atomik ke path model default dari `best_model_info.json` (default `artifacts/models/best_model.keras`). Jika file default sudah tersedia, proses unduh dilewati. Jangan gunakan URL yang membutuhkan autentikasi atau token di query string karena URL tersebut tidak boleh dibagikan.
 
-### 2.5 Menjalankan Aplikasi
+### 2.5 Menjalankan di Windows (PowerShell — Lokal / Development)
 
-Pastikan dependensi sudah terpasang di `.venv` (lihat verifikasi di bagian 2.3), lalu jalankan:
-
-```bash
-python src/app.py
-```
-
-Tanpa mengaktifkan virtualenv terlebih dahulu:
-
-Windows PowerShell:
+**Opsi A — Menggunakan PDM:**
 
 ```powershell
-.\.venv\Scripts\python.exe src\app.py
-```
-
-Linux/macOS:
-
-```bash
-.venv/bin/python src/app.py
-```
-
-Atau melalui skrip PDM:
-
-```bash
+pdm install
 pdm run start
 ```
 
-Jika muncul `ModuleNotFoundError: No module named 'cv2'` (atau modul lain seperti `tensorflow`/`flask`), berarti dependensi belum terpasang pada interpreter yang menjalankan aplikasi. Periksa interpreter aktif dengan `Get-Command python` (Windows) atau `which python` (Linux/macOS), lalu jalankan `pdm install -G :all` atau `python -m pip install -r requirements.txt` di dalam `.venv`.
+**Opsi B — Menggunakan `venv` & `pip`:**
 
-Buka `http://localhost:5000` di browser. Server membaca konfigurasi dari environment variable berikut:
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python src\app.py
+```
+
+Akses aplikasi di `http://127.0.0.1:5000`. Jika RAM terbatas, batasi cache model sebelum menjalankan server:
+
+```powershell
+$env:MODEL_CACHE_LIMIT = "1"
+$env:PRELOAD_MODEL = "0"
+python src\app.py
+```
 
 | Variable | Default | Keterangan |
 |---|---|---|
-| `HOST` | `0.0.0.0` | Alamat bind server Flask |
+| `HOST` | `0.0.0.0` | Alamat bind server Flask (`gunicorn.conf.py` default `127.0.0.1`) |
 | `PORT` | `5000` | Port server |
 | `MODEL_URL` | kosong | URL unduhan model default jika file lokal belum ada |
-| `MODEL_CACHE_LIMIT` | `2` | Jumlah maksimum model yang disimpan di cache LRU (1-32) |
-| `PRELOAD_MODEL` | `0` | `1` memuat model default saat startup `python src/app.py`; `0` memuat saat pertama kali dibutuhkan |
-| `FLASK_DEBUG` | `0` | `1` mengaktifkan mode debug Flask (hanya untuk pengembangan lokal) |
+| `MODEL_CACHE_LIMIT` | `1` | Jumlah maksimum model di cache LRU (1–32) |
+| `PRELOAD_MODEL` | `0` | `1` memuat model default saat startup; `0` lazy load |
+| `FLASK_DEBUG` | `0` | `1` mode debug Flask (hanya untuk pengembangan lokal) |
 | `LOG_LEVEL` | `INFO` | Level logging aplikasi |
 
-Catatan: secara default `python src/app.py` tidak memuat model sebelum server siap. Model dimuat secara malas pada prediksi pertama untuk konfigurasi yang dipilih; prediksi pertama juga mencakup tracing grafik TensorFlow untuk Grad-CAM sehingga lebih lama, sedangkan panggilan berikutnya untuk model yang sama (atau masih ada di cache) jauh lebih cepat. Halaman yang tersedia: `/` (landing), `/predict` (uji model), dan `/analytics` (dashboard).
+### 2.6 Menjalankan di Linux (Debian/Ubuntu — Lokal & Production)
 
-### 2.6 Menjalankan di Produksi dengan Gunicorn
-
-Gunicorn tidak mendukung Windows secara native; gunakan Linux, macOS, WSL, atau Docker. Konfigurasi tersedia di `gunicorn.conf.py` (1 worker, 4 thread, timeout 180 detik, tanpa preload agar TensorFlow tidak di-fork setelah inisialisasi).
+**Setup environment:**
 
 ```bash
-gunicorn --config gunicorn.conf.py src.app:app
+sudo apt update && sudo apt install -y python3 python3-venv python3-pip
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-Atau dengan environment variable:
+**Menjalankan mode production hemat RAM (Gunicorn):**
+
+`gunicorn.conf.py` sudah dikonfigurasi untuk server hemat RAM (`bind=127.0.0.1:5000`, `workers=1`, `worker_class=gthread`, `threads=2`, `timeout=180`, `max_requests=30`, `max_requests_jitter=5`, `preload_app=False`).
 
 ```bash
-PORT=8080 WEB_CONCURRENCY=1 GUNICORN_THREADS=4 MODEL_URL="https://..." \
-  gunicorn --config gunicorn.conf.py src.app:app
+export MODEL_CACHE_LIMIT=1
+export PRELOAD_MODEL=0
+export TF_ENABLE_ONEDNN_OPTS=0
+export TF_CPP_MIN_LOG_LEVEL=2
+export OMP_NUM_THREADS=2
+export TF_NUM_INTRAOP_THREADS=2
+export TF_NUM_INTEROP_THREADS=1
+gunicorn -c gunicorn.conf.py src.app:app
 ```
 
-Gunakan **1 worker** untuk menghemat RAM karena setiap worker dapat memuat hingga `MODEL_CACHE_LIMIT` model (default 2) beserta TensorFlow. Arsitektur besar seperti ResNet50 dan VGG16 masing-masing berukuran sekitar 200 MB di disk, sehingga sesuaikan batas cache dan kapasitas RAM bila menambah worker.
+Untuk auto-start di server Debian/Ubuntu melalui `systemd` (dan ekspos publik aman lewat **Cloudflare Tunnel** / `cloudflared`), gunakan template unit yang sudah tersedia di [`deploy/weathervision.service`](deploy/weathervision.service):
 
-### 2.7 Menjalankan dengan Docker
+```bash
+sudo cp deploy/weathervision.service /etc/systemd/system/weathervision.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now weathervision
+```
+
+### 2.7 Verifikasi Cepat Setelah Berjalan
+
+Cek status server:
+
+- **Linux / macOS:**
+  ```bash
+  curl http://127.0.0.1:5000/health
+  ```
+- **Windows PowerShell:**
+  ```powershell
+  Invoke-RestMethod http://127.0.0.1:5000/health
+  ```
+
+Halaman utama yang tersedia:
+
+- `/` — Ringkasan & EDA dataset
+- `/preprocessing` — Pipeline preprocessing & spesifikasi 5 arsitektur
+- `/predict` — Uji model (Single, Side-by-Side, Compare All) + Grad-CAM
+- `/analytics` — Dashboard analisis 10 eksperimen, grafik, & confusion matrix
+- Modal **Pengaturan** (ikon roda gigi di dock kiri) — tema Siang/Malam, model patokan latar, reset cuaca, dan status `/health`
+
+### 2.8 Menjalankan dengan Docker
 
 Build image. `Dockerfile` menyalin seluruh folder `artifacts/`, sehingga semua file `.keras` yang ada di `artifacts/models/` pada mesin lokal ikut disertakan ke dalam image:
 
@@ -317,7 +347,7 @@ docker run --rm -p 7860:7860 \
 
 Akses `http://localhost:7860`. Container menggunakan port `7860`, user non-root, dan health check ke `/health`.
 
-### 2.8 Pengujian Otomatis
+### 2.9 Pengujian Otomatis
 
 ```bash
 pytest -q
@@ -331,7 +361,7 @@ pdm run test
 
 Jika file model yang dibutuhkan tersedia, hasil yang diharapkan adalah **26 passed**. Cakupan pengujian meliputi `/health`, halaman `/`, `/predict`, `/analytics`, `/api/models`, `/api/samples`, `/api/metrics`, penyajian gambar artefak, validasi ekstensi/isi/ukuran file, validasi arsitektur/augmentasi, prediksi sample dan upload, override arsitektur, Grad-CAM, perbandingan Side-by-Side dan Compare All, kegagalan parsial, serta kondisi semua model tidak tersedia (`503`). Jika model default tidak tersedia, test inferensi terkait akan dilewati otomatis (*skipped*); test perbandingan dengan `custom_cnn` juga dilewati bila file `custom_cnn_no_aug.keras`/`custom_cnn_with_aug.keras` tidak ada.
 
-### 2.9 Dokumentasi API
+### 2.10 Dokumentasi API
 
 | Metode | Endpoint | Fungsi |
 |---|---|---|
@@ -450,7 +480,7 @@ Respons `/api/predict/compare` memuat field tingkat atas `success`, `filename`, 
 
 Kode status kesalahan umum: `400` untuk format/isi gambar tidak valid, field kosong/tidak valid, arsitektur tidak dikenal, atau daftar model perbandingan tidak valid; `404` untuk sample atau endpoint tidak ditemukan; `413` untuk file melebihi 10 MB; `503` jika model yang diminta tidak tersedia (atau semua model perbandingan tidak tersedia) dan model default tidak dapat diunduh; `500` untuk kegagalan internal atau seluruh model perbandingan gagal diinferensi.
 
-### 2.10 Struktur Proyek
+### 2.11 Struktur Proyek
 
 ```text
 weather-image-classification-dl/
@@ -497,7 +527,7 @@ weather-image-classification-dl/
 └── README.md
 ```
 
-### 2.11 Catatan Deployment
+### 2.12 Catatan Deployment
 
 - Atur `MODEL_URL` sebagai environment variable/secret di platform deployment, lalu pastikan file model default dapat diunduh publik. Jika platform menyediakan persistent volume, simpan model di `artifacts/models/` agar tidak diunduh berulang saat restart. Untuk fitur perbandingan multi-arsitektur, sediakan file kanonik `<arsitektur>_<skenario>.keras` di folder tersebut (model non-default tidak diunduh otomatis oleh `MODEL_URL`).
 - Platform seperti Hugging Face Spaces (Docker), Railway, Render, atau VPS dapat memakai `Dockerfile` yang tersedia. Untuk VPS dengan Gunicorn, jalankan `gunicorn --config gunicorn.conf.py src.app:app` di balik reverse proxy (Nginx/Caddy) dan arahkan domain ke port aplikasi.
